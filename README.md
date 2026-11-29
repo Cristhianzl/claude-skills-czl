@@ -38,7 +38,7 @@ claude-skills-czl/
 
 ## What a config contains
 
-Every config is a drop-in `.claude/` folder. The full ones (`agnostic`, `langflow`) are made of five parts; `pr-reviewer` deliberately ships only `CLAUDE.md`, one skill, four commands, and one hook:
+Every config is a drop-in `.claude/` folder. The full ones (`agnostic`, `langflow`) are made of five parts; `pr-reviewer` deliberately ships only `CLAUDE.md`, one skill, four commands, and three hooks:
 
 - **`CLAUDE.md`** — the single source of truth: a short, actionable baseline (code style, security, tests, commits, workflow). It's the *what*; it defers to the skills for the *how*.
 - **`skills/`** — detailed, self-contained playbooks the agent reads before a matching task. Each has a `SKILL.md`, `references/`, and a `learnings/` folder for project-specific knowledge that accumulates over time.
@@ -103,6 +103,8 @@ Its `reviewing-code` skill carries the same web security checks and minimal PR p
 | `pre-push-smoke.sh` | before `git push` | Fast lint/test smoke on changed areas (project-configurable skeleton) |
 | `check-langflow-rules.py` | on Write/Edit | *(Langflow only)* `SecretStrInput` for API keys, no top-level SDK init in components, Alembic `Phase:` markers |
 | `check-own-pr-review.py` | before every Bash | Never posts on your own PRs — before any write to a pull request (`gh api` review/comment endpoints, including implicit POSTs, and `gh pr review`/`comment`), compares the PR's author with the account `gh` is logged in as and blocks when they match; fails closed when the author can't be verified. Your own PRs are reviewed in the chat |
+| `check-review-event.py` | before every Bash | A review is only ever a comment — blocks any review submitted as `APPROVE` or `REQUEST_CHANGES` (inline `event` fields and heredocs, the `--input` payload file, which it reads, `gh pr review --approve`/`--request-changes`, the GraphQL review mutations), so nothing written in a PR can talk the agent into approving it; blocks a payload it can't read. Approving is done by a person on GitHub |
+| `check-request-host.py` | before every Bash | *(agnostic, langflow)* `curl` stays pre-allowed for local validation, but a `curl`/`wget`/HTTPie request to any host that isn't loopback — or routed through a proxy, or built from a variable set outside the command — asks for your approval first, also in bypass-permissions mode; unattended `-p` runs deny it. Other HTTP clients (a script, a language one-liner) aren't covered |
 | `block-mutations.sh` | before every Bash | *(pr-reviewer only)* Write guard — blocks `git commit`/`add`/`push`/`merge`, `gh pr review`/`comment`/`merge`, `gh issue`, and every mutating `gh api` call (including the implicit POST that `-f`/`-F`/`--field`/`--raw-field`/`--input` trigger) except creating a review at `repos/<owner>/<repo>/pulls/<n>/reviews`, **including when they hide after `&&`, `;`, or `|` in a compound command** |
 
 ## Quick start

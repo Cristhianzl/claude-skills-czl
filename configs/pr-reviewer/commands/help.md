@@ -7,7 +7,7 @@ description: What this configuration does and how to drive it
 Print this, adapted to what the user asked:
 
 **This `.claude/` reviews pull requests. It does nothing else** — it cannot edit files, commit,
-or push, and the only thing it can write on GitHub is the review you asked for. Everything else is blocked by `settings.json` and `hooks/block-mutations.sh`, and `hooks/check-review-event.py` keeps the review from approving or requesting changes.
+or push, and the only thing it can write on GitHub is the review you asked for. Everything else is blocked by `settings.json` and `hooks/block-mutations.sh`, and `hooks/check-review-event.py` keeps the review from approving.
 
 | Command | What it does |
 |---------|--------------|
@@ -24,4 +24,4 @@ model; `references/` holds the depth — `context-sweep.md`, `test-evidence-chec
 overrides the defaults — the agent reads it first. That's where project-specific severity
 adjustments, banned patterns, and recurring violations belong.
 
-**The output is a GitHub review on the PR** — short inline comments on the changed lines, each starting with `**Blocker:**`, `**Important:**`, `**Recommended:**`, or `**Nit:**`, plus a brief summary of what was checked and the verdict. It is posted as a plain comment review; it never approves or requests changes — you do that on GitHub. Your own PRs are never commented on — their review comes in the chat. `/review` (no PR) gives the same shape in the chat.
+**The output is a GitHub review on the PR** — short inline comments on the changed lines, each starting with `**Blocker:**`, `**Important:**`, `**Recommended:**`, or `**Nit:**`, plus a brief summary of what was checked and the verdict. It requests changes when there's a Blocker and is a plain comment review otherwise; it never approves — you do that on GitHub. Your own PRs are never commented on — their review comes in the chat. `/review` (no PR) gives the same shape in the chat.

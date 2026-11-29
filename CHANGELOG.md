@@ -9,6 +9,12 @@ means: a hook starts blocking code it used to allow, a skill or rule reverses
 advice you may have built on, or a file moves so an existing install stops
 resolving it.
 
+## [3.0.1] - 2026-11-29
+
+### Fixed
+
+- **A review with a Blocker requests changes** (agnostic, langflow, pr-reviewer). 3.0.0 blocked `REQUEST_CHANGES` together with `APPROVE`, but the risk it fixed only concerns approvals: a PR that injects instructions wants to be approved. The event now follows the verdict rule ("Request changes means Blockers"): at least one Blocker makes it `REQUEST_CHANGES`, anything else `COMMENT`. `APPROVE` stays blocked; a person approves on GitHub. `hooks/check-review-event.py` now blocks only `APPROVE` (40/40 cases on Python 3.9 and 3.12). Updated in `reviewing-code` (`SKILL.md`, `output-format.md`), the `pr-reviewer` contract, `/review-pr`, `/help`, and the README.
+
 ## [3.0.0] - 2026-11-29
 
 The security review now closes every candidate it raises, and two guards fix gaps in the reviewer itself: text inside a PR could try to get an approval posted from the user's account, and pre-allowed `curl` could reach any host without a prompt.

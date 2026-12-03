@@ -9,6 +9,29 @@ means: a hook starts blocking code it used to allow, a skill or rule reverses
 advice you may have built on, or a file moves so an existing install stops
 resolving it.
 
+## [3.2.0] - 2026-12-03
+
+The security skills, checked against all 136 tests of the current OWASP Web Security Testing Guide. 84 had an explicit prevention rule in 3.1.0 and 121 do now (our own assessment). The rest are WebAssembly (6 tests) and rare or partly covered cases such as CSS injection, cross-site leaks, and gRPC. Built from a study of that guide, the six2dez pentest-book, ViperOne's write-ups, the Greek national cybersecurity handbook, the ANBIMA guide, the ARTEX project (ideas only), and 39 video transcripts. `writing-secure-code/references/sources.md` lists what was kept and what was rejected.
+
+### Added
+
+- **`security-review/references/coverage-and-retest.md`** (agnostic, langflow):
+  - a coverage ledger, so a review says what it examined, what it ruled out, and what it never reached;
+  - the evidence each finding needs, with impact measured as a number out of a total;
+  - retest verdicts: fixed, reproduced, or inconclusive;
+  - how to measure a scanner or an AI reviewer against known defects.
+- **Deployment-surface checklist** in `security-review`, for what the code can't show: leftover DNS records, storage access, an origin reachable around the CDN, public database ports, docs and metrics without login, staging data and secrets, domain protection, and access review. The logging section now asks for proof that each event reaches the log and each alert reaches a person.
+- **`writing-secure-code/references/server.md`**:
+  - a section on the HTTP edge: absolute URLs from configuration instead of the `Host` header, shared caches, request framing, and WebSockets;
+  - passkey verification, SAML, security questions, "remember me", account linking, re-verification before sensitive changes, one normalized form per account name, and half-finished flows that never count as a login;
+  - multi-step flows and stock holds enforced on the server, boundary values for quantities, duplicate parameter names, rules that only the page enforces, documents rendered from user content, and separate secrets and data per environment.
+- **`writing-secure-code/references/client.md`**: globals defined by markup (DOM clobbering), path segments built from user input, and user text compiled as a template.
+
+### Fixed
+
+- **SSRF ranges.** The list lacked `100.64.0.0/10`, where Alibaba Cloud serves instance credentials, and the NAT64 prefix. Validators should ask for "global" instead of "not private": Python's `is_private` is `False` for `100.64.0.0/10` on 3.9, 3.12, and 3.13. The IMDSv2 rule now says what it doesn't cover.
+- **OWASP test IDs in `pr-pentest.md`** (agnostic, langflow, pr-reviewer). OWASP renumbered its tests on 2026-11-21, so five of the 13 probes cited an ID that now names another test. P9 (open redirect) now cites the server-side redirect test. The probes themselves didn't change.
+
 ## [3.1.0] - 2026-12-03
 
 Three skills for machine-learning work, built from a full study of Tom Mitchell's *Machine Learning* (author-hosted edition), the scikit-learn user guide, Google's Rules of ML and ML Crash Course, *Machine Learning Yearning*, Dive into Deep Learning, the Hugging Face PEFT/TRL docs, Daniel Voigt Godoy's fine-tuning book repository, the Predibase fine-tuning ebook, Google Health's official MedSigLIP and MedGemma notebooks, nine tutorial videos, and about 160 papers and guidelines. They share one evaluation harness and one master question for every artifact a pipeline learns from data: *which data chose this?*

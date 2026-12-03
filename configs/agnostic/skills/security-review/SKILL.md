@@ -19,10 +19,10 @@ List `learnings/` and read anything relevant. **Reuse, don't re-derive:**
 
 ## How to run a security review
 
-1. **Scope it.** What are you auditing — a PR, a feature, the whole app? What's the stack (framework, DB, auth provider, does it use AI)? Read `AGENTS.md`/README and grep the code to map the inputs, auth checks, persistence, external calls, and any AI/LLM surface.
+1. **Scope it.** What are you auditing — a PR, a feature, the whole app? What's the stack (framework, DB, auth provider, does it use AI)? Read `AGENTS.md`/README and grep the code to map the inputs, auth checks, persistence, external calls, and any AI/LLM surface. Open a coverage ledger and fill it in as you go (`references/coverage-and-retest.md`).
 2. **Go by priority, top-down** (`references/owasp-2025-checklist.md`): **CRITICAL** (secrets, broken access control / IDOR, injection, password storage) → **HIGH** (auth/session, security headers, CORS/CSRF, crypto, supply chain) → **MEDIUM** (misconfiguration, error handling, file upload, API mass-assignment, logging/alerting) → **privacy (LGPD/GDPR)** → **continuity (backups)**.
 3. **Report findings — don't blind-fix.** Close every candidate as confirmed, ruled out, or open (`../reviewing-code/references/closing-security-findings.md`): ruled out only by a control you can name at `file:line` that runs on every path the attacker reaches, and every Critical or High finding survives a fresh-context attempt to disprove it before it's reported. For each confirmed finding: severity, the exact risk, the proof level (reproduced, or traced in code and not executed), the concrete fix, and how to verify it caused no regression. Prove access-control findings (logged in as user A, try user B's resource).
-4. **Fix under the anti-regression protocol** (`references/safe-remediation.md`): one change per branch/commit, backup before DB changes, test the legitimate flow before and after, report-only rollout for CSP/rate-limit, transparent re-hash for password migration, staging before prod, fail closed.
+4. **Fix under the anti-regression protocol** (`references/safe-remediation.md`): one change per branch/commit, backup before DB changes, test the legitimate flow before and after, report-only rollout for CSP/rate-limit, transparent re-hash for password migration, staging before prod, fail closed. Close each one with a retest verdict — fixed, reproduced, or inconclusive.
 
 **Scope:** remediate only the findings the user approved, each in its own change, touching only the lines that finding needs. A review is not a license to refactor, upgrade unrelated dependencies, or restyle — and a finding outside the agreed audit scope is reported, not fixed (`guarding-scope`).
 
@@ -32,7 +32,7 @@ Never mix **user data** with **command/structure** — parametrize, escape, or a
 
 ## Output
 
-A prioritized report: findings grouped **Critical / High / Medium**, each with *what's wrong · why it matters · how to fix safely · how to verify no regression*, then what was ruled out (with the control that rules it out) and what stayed open, ending with the smallest first step. This is a review — **never run git or deploy**; the human applies the fixes.
+A prioritized report: findings grouped **Critical / High / Medium**, each with *what's wrong · why it matters · how to fix safely · how to verify no regression*, then what was ruled out (with the control that rules it out) and what stayed open, and the coverage ledger, ending with the smallest first step. This is a review — **never run git or deploy**; the human applies the fixes.
 
 ## Capture a learning
 
@@ -42,6 +42,7 @@ If you find a project-specific vulnerability class or a fix that needed a specia
 
 - `references/owasp-2025-checklist.md` — the full frontend + backend + privacy checklist (OWASP Top 10 2025 + API Top 10).
 - `references/safe-remediation.md` — apply security fixes without breaking the app.
+- `references/coverage-and-retest.md` — coverage ledger, evidence, retest verdicts, measuring scanners and AI reviewers.
 - `skills/threat-modeling` — design-time: what could go wrong *before* building.
 - `skills/reviewing-code` — the always-on security blockers in a normal PR.
 - `../reviewing-code/references/closing-security-findings.md` — confirmed / ruled out / open, what doesn't count as a control, proof levels, the disprove pass.

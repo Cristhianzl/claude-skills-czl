@@ -31,7 +31,10 @@ Run on macOS (arm64) with Node 24.11, Python 3.9.6 / 3.12.12 / 3.13.9, Playwrigh
 | Injection | String-built SQL returned all rows for `' OR '1'='1`, bound parameters none (SQLite); `{"$ne": null}` matched a user in a document-store filter (mongomock); `git log --output=<file>` passed as an argv element wrote a file, `--` stopped it |
 | Parsers and files | `defusedxml` refused an external entity; `lxml` 6.1 refused it by default and read `/etc/hosts` with `resolve_entities=True`; PyYAML's unsafe loader executed `!!python/object/apply`, `safe_load` refused; Python `pathlib` and Node `path.resolve` let an absolute segment replace the base, Node `path.join` didn't, `../..` escaped in all |
 | Passwords | Python `bcrypt` 5.0 rejected input over 72 bytes; `argon2-cffi` accepted m=19456, t=2, p=1 and embedded them in the hash |
-| SSRF | Python 3.9 `ipaddress` didn't flag `::ffff:169.254.169.254` as link-local (3.12/3.13 did); `2852039166` resolved to `169.254.169.254`; WHATWG URL rewrote `[::ffff:127.0.0.1]` to `[::ffff:7f00:1]` and `2130706433`/`0x7f.1`/`127.1` to `127.0.0.1` |
+| SSRF | Python 3.9 `ipaddress` didn't flag `::ffff:169.254.169.254` as link-local (3.12/3.13 did); `2852039166` resolved to `169.254.169.254`; WHATWG URL rewrote `[::ffff:127.0.0.1]` to `[::ffff:7f00:1]` and `2130706433`/`0x7f.1`/`127.1` to `127.0.0.1`; `ipaddress` reported `100.64.0.0/10` as `is_private == False` and `is_global == False`, and the NAT64 prefix `64:ff9b::/96` and multicast as global (Python 3.9.6, 3.12.13, 3.13.14) |
+| Account names | `"\u212a"` (Kelvin sign) lowercased to `k` in Python 3.12 and Node 26.4 |
+| Repeated names | Python `json.loads` and Node `JSON.parse` kept the last duplicate key; `URLSearchParams.get` returned the first value; Python `parse_qs` returned both (Node 26.4) |
+| URLs and globals in the browser | WHATWG URL resolved `/api/items/` + `../admin` to `/api/admin`, and `encodeURIComponent("..")` returned `..` (Node 26.4); `<a id="appConfig">` defined `window.appConfig` (Chromium 159) |
 | Review tooling | The 13 `pr-pentest.md` probes each flagged a deliberately vulnerable app and passed its fixed twin (26/26); every grep starter in `web-security-checks.md` compiled under ugrep and BSD grep and matched its sample; the banned-pattern hook blocks raw `dangerouslySetInnerHTML` and tokens in `localStorage`/`sessionStorage`, and allows a value passed through a sanitizer inside `__html` |
 
 ## Distilled sources
@@ -50,6 +53,15 @@ Run on macOS (arm64) with Node 24.11, Python 3.9.6 / 3.12.12 / 3.13.9, Playwrigh
 | Fireship, "7 Security risks you should never take as a developer" (YouTube) | Patch known vulnerabilities, rotate and scope leaked keys, stored XSS (Samy worm), SQL injection (Heartland), fine-grained IAM, availability |
 | InTruder Security, "Web Development or Cyber Security?" (YouTube) | Career comparison — nothing to extract |
 | Cyber with Ben, "Which Cyber Security Job Is Right for You?" (YouTube) | Career paths — only the AppSec role description (secure SDLC, code review, API security) is relevant |
+| six2dez, pentest-book (GitBook) | Leftover DNS records, storage access grants, origin reachable around the CDN, public database ports, credential endpoints other than the instance metadata address, accounts registered with someone else's email |
+| ViperOne, Pentest Everything (GitBook) | Of 71 lab machines outside Active Directory, 48 fell to exposed files, default credentials, or known CVEs, with no custom exploit — why the deployment surface has its own checklist |
+| National Cybersecurity Authority of Greece, Cybersecurity Handbook | Registrar lock, account inventory with owners, which events to log and with which fields |
+| ANBIMA, Cybersecurity Guide | Synthetic data and separate secrets outside production, revoking access of people and vendors who left |
+| ARTEX (GitHub, AGPL-3.0: ideas only) | Coverage ledger, proof basis on every finding, retest verdicts, gates for matching a finding to a known defect (`security-review/references/coverage-and-retest.md`) |
+| The Cyber Mentor, web application testing series (YouTube) | Rules that only the page enforces, single-use CAPTCHA answers, negative quantities, duplicate IDs in one request, download files checked like any object |
+| Solyd, introductory pentest course (YouTube) | A server-side fetch must not return the fetched body; the app authorizes every request itself, not by path |
+| Michal Zalewski, *The Tangled Web* (official sample chapter) | Characters that break out of a `Content-Disposition` filename |
+| Malcolm McDonald, *Web Security for Developers* (official sample chapter) | HTTP and TLS basics — nothing to extract |
 | ClickControl, "What is Backend Security" (YouTube) | Describes endpoint/device protection, not server application security — nothing applicable |
 
 ## Rejected advice
@@ -69,7 +81,10 @@ Run on macOS (arm64) with Node 24.11, Python 3.9.6 / 3.12.12 / 3.13.9, Playwrigh
 | "Browsers default to `SameSite=Lax`, so CSRF is minor" (Sriniously) | Only Chromium defaults to Lax (observed) | Explicit `SameSite` plus a primary CSRF defense |
 | CORS as a CSRF defense (Sriniously, Mangrule) | Simple requests execute (observed) | CORS governs reading responses only |
 | JWT in `localStorage` to "avoid CSRF" (Zhiganov) | Trades CSRF for token theft by any XSS | `HttpOnly` cookie or BFF, plus CSRF defense |
-| 24 h account lockout after 5 failures (Sriniously, Mukherjee) | Lets anyone lock out any user | Progressive delays, CAPTCHA, alerting |
+| Passwords with upper, lower, digit, and symbol, changed every six months (Greek handbook) | NIST SP 800-63B-4 drops both; they push people toward predictable patterns | Length, a blocklist of common and leaked passwords, a change on evidence of compromise |
+| A WAF that inspects all traffic as the web application control (Greek handbook) | It can be skipped and doesn't fix the flaw | A WAF is an extra layer; a finding closes when the code is fixed |
+| A matching version banner as proof of a vulnerability (ViperOne) | Distributions backport fixes without raising the upstream version | A lead to confirm in the lockfile or package list |
+| 24 h account lockout after 5 failures (Sriniously, Mukherjee, Greek handbook) | Lets anyone lock out any user | Progressive delays, CAPTCHA, alerting |
 | UUIDs as the IDOR fix (Sriniously) | Obscurity; IDs leak | Scoped queries are the control |
 | "Using an ORM keeps you safe from injection" (Fireship) | Raw-query escape hatches aren't parameterized | Bound parameters everywhere |
 | Blocking input "surrounded by script tags" (Fireship, Zhiganov) | Block-lists miss handlers, `javascript:`, SVG, encodings | Allow-list validation plus contextual encoding |

@@ -48,7 +48,17 @@ A review checklist based on OWASP Top 10 **2025** + OWASP API Top 10. Items mark
 
 ## MEDIUM
 
-**Misconfiguration (A02):** debug mode off in prod; no default credentials/keys; admin panel behind authentication plus a role check (an unlisted route is not a control); directory listing, backup files, and `.git` not publicly accessible; unused ports/services closed.
+**Misconfiguration (A02):** debug mode off in prod; no default credentials/keys; admin panel behind authentication plus a role check (an unlisted route is not a control); directory listing, backup files, and `.git` not publicly accessible; unused ports, services, and HTTP methods (`TRACE`) closed.
+
+**Deployment surface (A02)** — what the code can't show; check it in the platform, DNS, and CDN settings:
+- Every DNS record points at a resource you still own. Deleting a service deletes its record; a leftover one can let someone else serve content on your domain.
+- Storage buckets allow no anonymous listing or writes, and no grant to "any authenticated user", which means anyone with a cloud account. User uploads aren't served from the app's own origin.
+- The origin accepts requests only from the CDN (private networking, mutual TLS, or a shared secret header); otherwise the WAF and the rate limits can be skipped.
+- Databases, caches, and queues have no public port. Managed platforms often offer a one-click public proxy; confirm it's off.
+- API docs, schema explorers, metrics, and debug pages require login in every environment reachable from the internet, staging included, and `robots.txt` doesn't list their paths.
+- Staging holds synthetic data and its own secrets, and search engines don't index it (`../../writing-secure-code/references/server.md` → Secrets and configuration).
+- The domain has a registrar lock, MFA at the registrar, auto-renewal, and enforced SPF, DKIM, and DMARC.
+- Every member, access token, and deploy key in the git host, cloud platform, and CI belongs to a current person or vendor.
 
 **Error handling (A10) ↗:** generic error to the user (no stack trace / SQL / file path / framework version); the detailed log stays server-side; the app doesn't crash or enter an insecure state on unexpected/null/malformed input; **fail closed** — if an authorization check errors, deny.
 
@@ -60,6 +70,7 @@ A review checklist based on OWASP Top 10 **2025** + OWASP API Top 10. Items mark
 
 ## Logging, alerting & response (A09)
 - Log security events: logins (success + failure), password/email changes, denied access, admin actions. **Never** log secrets / tokens / cards. ↗ Protect logs from tampering; define retention.
+- **Prove it works:** with a test account, trigger each event once (a burst of failed logins, a role change, a denied request) and confirm it reaches the log with the user, time, and request ID, and that the alert reaches a person.
 - **Alert** on suspicious patterns — not just log. Keep a minimal incident-response plan (rotate keys, invalidate sessions, notify affected users).
 
 ## Privacy (LGPD / GDPR)

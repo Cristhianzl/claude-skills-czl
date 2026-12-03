@@ -1,6 +1,6 @@
 # CLAUDE.md — baseline (Langflow build)
 
-Single source of truth for AI coding agents in this Langflow repo. This is the **robust** baseline + the **Langflow-specific** rules. The baseline below is the short, actionable layer; `.claude/skills/` hold the detailed HOW (scope discipline, features, TDD, bug fixing, testing, review, PRs, docs, cross-platform, and **building-langflow-components**). Per-stack rules live in `.claude/rules/*.md` and auto-apply by `globs` (see `rules/langflow.md`). Reusable workflows live in `.claude/commands/`.
+Single source of truth for AI coding agents in this Langflow repo. This is the **robust** baseline + the **Langflow-specific** rules. The baseline below is the short, actionable layer; `.claude/skills/` hold the detailed HOW (scope discipline, features, TDD, bug fixing, testing, review, PRs, docs, cross-platform, ML models and fine-tuning, and **building-langflow-components**). Per-stack rules live in `.claude/rules/*.md` and auto-apply by `globs` (see `rules/langflow.md`). Reusable workflows live in `.claude/commands/`.
 
 The project's `AGENTS.md` and the relevant `.agents/skills/` are canonical for area expertise — read them first; when they conflict with this file, the more specific one wins.
 

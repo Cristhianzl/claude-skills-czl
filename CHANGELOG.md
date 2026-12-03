@@ -9,6 +9,36 @@ means: a hook starts blocking code it used to allow, a skill or rule reverses
 advice you may have built on, or a file moves so an existing install stops
 resolving it.
 
+## [3.1.0] - 2026-12-03
+
+Three skills for machine-learning work, built from a full study of Tom Mitchell's *Machine Learning* (author-hosted edition), the scikit-learn user guide, Google's Rules of ML and ML Crash Course, *Machine Learning Yearning*, Dive into Deep Learning, the Hugging Face PEFT/TRL docs, Daniel Voigt Godoy's fine-tuning book repository, the Predibase fine-tuning ebook, Google Health's official MedSigLIP and MedGemma notebooks, nine tutorial videos, and about 160 papers and guidelines. They share one evaluation harness and one master question for every artifact a pipeline learns from data: *which data chose this?*
+
+### Added
+
+- **`building-ml-models`** (agnostic, langflow) — build, train and evaluate models whose numbers can be trusted:
+  - frame T/P/E, the decision and its error costs, the reference standard and the stop rule before touching data;
+  - three-tier splits grouped by patient, site and time, with leakage checks (Kapoor & Narayanan taxonomy), duplicate scans by decoded-pixel hash and embedding similarity, and provenance checks for "external" sets and encoder pretraining data;
+  - the adaptation ladder (zero-shot → frozen embeddings + logistic head → MLP → LoRA/LP-FT → full fine-tuning), climbed only when a measured gain beats its uncertainty;
+  - thresholds and calibrators as validation-only artifacts — sensitivity floors for rare critical classes, no accuracy-optimal cutoffs, prevalence-shift correction, honest display of scores;
+  - Wilson/exact intervals, paired tests (McNemar, DeLong, paired patient bootstrap, 5×2cv), small-sample tables, variance and winner's-curse arithmetic;
+  - external validation, site adaptation cheapest first, monitoring, error analysis by parts, and a results block for every reported number;
+  - references: evaluation harness, data and leakage, adaptation ladder, calibration and thresholds, statistics, generalization and shift, diagnosis and iteration, medical imaging (CLAIM 2024, TRIPOD+AI, DECIDE-AI, FDA/ANVISA/EU), and Mitchell's foundations.
+- **`fine-tuning-models`** (agnostic, langflow) — fine-tune only when it is the right lever, then prove it:
+  - a lever table (prompting, retrieval, linear probe, SFT, continued pre-training, DPO/GRPO) and a pre-flight checklist;
+  - dataset hygiene: dedup before splitting, patient/time splits, chat-template parity, response-only loss verified by decoding, PAD ≠ EOS, rewriting unsupported targets, de-identification and memorization risk;
+  - recipes with current defaults (LoRA on all linear layers, r = 16, ~10× the full-fine-tuning learning rate, effective batch ~16), vision-encoder LP-FT/WiSE-FT, VLM tower choices, failure signs, and audits of the official MedSigLIP/MedGemma notebooks;
+  - memory math, Apple Silicon (MLX-LM, MLX-VLM, PyTorch MPS) vs rented GPUs, serving, privacy defaults;
+  - evaluation: paired, seed-aware comparison against the best non-fine-tuned baseline, content vs style metrics for generated text, forgetting suite, served-artifact test.
+- **`reviewing-ml-experiments`** (agnostic, langflow) — audit ML work in severity order (evaluation correctness → leakage → overclaiming → reproducibility → style):
+  - four questions for every claim; suspicions verified with a re-computation and their impact measured;
+  - an audit rubric with quick verification per check — including trivial baselines on the headline metric (always-normal, flag-all), closed-world candidate lists built from the evaluated items, constraints that fall back silently, evaluated vs deployed configuration, and production-like negatives — plus domain checks for medical imaging, fine-tuning, LLM/VLM readers and production ML (training/serving skew, input-altering steps such as de-identification masking, ML Test Score items);
+  - findings written as evidence → mechanism → impact → fix → disposition, with **Blocker / Important / Recommended / Nit** labels and a four-part summary.
+
+### Changed
+
+- `CLAUDE.md` (agnostic, langflow) lists ML models and fine-tuning among the skill areas.
+- README documents the three skills.
+
 ## [3.0.1] - 2026-11-29
 
 ### Fixed

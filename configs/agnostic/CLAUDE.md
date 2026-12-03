@@ -1,6 +1,6 @@
 # CLAUDE.md — baseline
 
-Single source of truth for AI coding agents in any project that uses this `.claude/` folder. This file is the **short, actionable baseline**; the `.claude/skills/` hold the detailed HOW (scope discipline, features, TDD, bug fixing, testing, review, PRs, docs, cross-platform). Optional per-stack rules live in `.claude/rules/*.md` and auto-apply by their `globs` (the baseline itself is language-agnostic). Reusable workflows live in `.claude/commands/`.
+Single source of truth for AI coding agents in any project that uses this `.claude/` folder. This file is the **short, actionable baseline**; the `.claude/skills/` hold the detailed HOW (scope discipline, features, TDD, bug fixing, testing, review, PRs, docs, cross-platform, ML models and fine-tuning). Optional per-stack rules live in `.claude/rules/*.md` and auto-apply by their `globs` (the baseline itself is language-agnostic). Reusable workflows live in `.claude/commands/`.
 
 A project's own `CLAUDE.md`/`AGENTS.md`/`CONTRIBUTING.md` and any skill `learnings/` entry are more specific than this file — when they conflict, the more specific one wins; surface it.
 

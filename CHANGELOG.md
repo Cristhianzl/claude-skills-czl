@@ -9,6 +9,24 @@ means: a hook starts blocking code it used to allow, a skill or rule reverses
 advice you may have built on, or a file moves so an existing install stops
 resolving it.
 
+## [3.3.0] - 2026-12-04
+
+A skill that makes narrated explainer videos for any project, on any computer, with no accounts and nothing uploaded.
+
+### Added
+
+- **`making-explainer-videos`** (agnostic, langflow):
+  - a working starter project in `template/`: React and Motion scenes on one long canvas, a local AI voice, product screenshots, and a 1080p60 MP4 at the end. The starter film explains how such a video is made, so rendering it also proves the setup works;
+  - the voice sets the timing: every animation starts from a sentence of the script, so a rewritten sentence moves its scene with it;
+  - checks for an agent that can't hear or watch the result: a transcription compared with the script, contact sheets of any moment, warnings for moves that would render wrong, and a report of stretches where almost nothing moves;
+  - setup from zero on macOS, Linux, and Windows, with pinned versions. `npm run setup` says what is missing and how to install it. Rendered on macOS and in a clean Linux container; Windows is not tested yet;
+  - guides for the script and the voice (seven languages), building scenes, 19 scene patterns by kind of idea, and the review before rendering.
+
+### Changed
+
+- `CLAUDE.md` (agnostic, langflow) lists explainer videos among the skill areas.
+- README documents the skill, and how to install a single skill for every project.
+
 ## [3.2.0] - 2026-12-03
 
 The security skills, checked against all 136 tests of the current OWASP Web Security Testing Guide. 84 had an explicit prevention rule in 3.1.0 and 121 do now (our own assessment). The rest are WebAssembly (6 tests) and rare or partly covered cases such as CSS injection, cross-site leaks, and gRPC. Built from a study of that guide, the six2dez pentest-book, ViperOne's write-ups, the Greek national cybersecurity handbook, the ANBIMA guide, the ARTEX project (ideas only), and 39 video transcripts. `writing-secure-code/references/sources.md` lists what was kept and what was rejected.

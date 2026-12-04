@@ -1,0 +1,64 @@
+{
+  "voice": "af_heart",
+  "lang": "en-us",
+  "speed": 1.0,
+  "say": {},
+  "scenes": [
+    {
+      "id": "intro", "lead": 1.6, "tail": 1.0,
+      "beats": [
+        { "id": "a", "text": "Everything in this video is code: the voice, the motion, and the screens." },
+        { "id": "b", "text": "Making one takes three steps." },
+        { "id": "c", "text": "Write what you want to say. Animate each idea. Then check it, and render." }
+      ]
+    },
+    { "id": "ch1", "lead": 0.9, "tail": 0.7, "beats": [{ "id": "a", "text": "Step one: write." }] },
+    {
+      "id": "voice", "lead": 0.8, "tail": 0.9,
+      "beats": [
+        { "id": "a", "text": "The script comes first. Each sentence carries one idea." },
+        { "id": "b", "text": "A voice model reads it out loud, right on your computer.", "hold": 0.4 },
+        { "id": "c", "text": "It also measures every sentence, so the animation knows exactly when to move.", "hold": 1.2 }
+      ]
+    },
+    { "id": "ch2", "lead": 0.9, "tail": 0.7, "beats": [{ "id": "a", "text": "Step two: animate." }] },
+    {
+      "id": "blocks", "lead": 0.8, "tail": 0.9,
+      "beats": [
+        { "id": "a", "text": "Every idea becomes something you can watch happen.", "hold": 0.3 },
+        { "id": "b", "text": "Blocks land on a canvas, and named cursors show who is doing the work.", "hold": 1.0 },
+        { "id": "c", "text": "When a person has to decide, the question pops up right there.", "hold": 1.0 }
+      ]
+    },
+    {
+      "id": "screens", "lead": 0.8, "tail": 0.9,
+      "beats": [
+        { "id": "a", "text": "Show the real product whenever you can. Start with the whole screen.", "hold": 0.3 },
+        { "id": "b", "text": "Then bring the detail you're talking about up close.", "hold": 1.2 }
+      ]
+    },
+    { "id": "ch3", "lead": 0.9, "tail": 0.7, "beats": [{ "id": "a", "text": "Step three: check, and render." }] },
+    {
+      "id": "review", "lead": 0.8, "tail": 0.9,
+      "beats": [
+        { "id": "a", "text": "Before rendering, look at the whole film as one sheet of frames." },
+        { "id": "b", "text": "An empty moment stands out right away.", "hold": 0.8 },
+        { "id": "c", "text": "Fix it, and look again.", "hold": 1.4 }
+      ]
+    },
+    {
+      "id": "render", "lead": 0.8, "tail": 0.9,
+      "beats": [
+        { "id": "a", "text": "Then several browsers draw the film at the same time, sixty frames for every second.", "hold": 0.6 },
+        { "id": "b", "text": "The pieces and the voice become one video file, ready to share.", "hold": 0.8 }
+      ]
+    },
+    {
+      "id": "outro", "lead": 1.4, "tail": 1.8,
+      "beats": [
+        { "id": "a", "text": "A clear script. One picture for each idea. A careful look before you share it.", "hold": 0.5 },
+        { "id": "b", "text": "Now make yours." }
+      ]
+    }
+  ]
+}

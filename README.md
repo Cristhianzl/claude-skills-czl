@@ -74,6 +74,7 @@ Every config is a drop-in `.claude/` folder. The full ones (`agnostic`, `langflo
 | `building-ml-models` | Build, train and evaluate ML models whose numbers can be trusted — one master question for every learned artifact ("which data chose this?"), T/P/E framing and error costs, baselines, splits grouped by patient/site/time with leakage and duplicate scans, the adaptation ladder (zero-shot → frozen embeddings + logistic head → MLP → LoRA/fine-tuning, LP-FT), thresholds and calibration as validation-only artifacts (sensitivity floors, prevalence shift), Wilson/exact intervals and paired tests, external validation and site adaptation, error analysis, and a shared evaluation harness (split manifest, results registry, test-access ledger) — grounded in Mitchell's *Machine Learning*, scikit-learn, Google's Rules of ML and the medical-imaging validation literature |
 | `fine-tuning-models` | Fine-tune only when it is the right lever, then prove it — a lever table (prompting vs retrieval vs linear probe vs SFT vs RL), dataset hygiene (dedup before split, chat-template parity, response-only loss, PAD ≠ EOS, unsupported targets, de-identification), LP-FT/LoRA/QLoRA/DoRA recipes with current defaults (all linear layers, ~10× full-FT learning rate, small batches), memory math, Apple Silicon (MLX, MPS) vs rented GPUs, failure signs, audited official notebooks, and a paired, seed-aware evaluation with forgetting checks |
 | `reviewing-ml-experiments` | Audit ML work in severity order (evaluation correctness → leakage → overclaiming → reproducibility → style) — four questions for every claim, suspicions verified with a re-computation and their impact measured (duplicate scans, refit intervals, paired tests), domain checks for medical imaging, fine-tuning, LLM readers and production ML (training/serving skew), and findings written as evidence → mechanism → impact → fix → disposition |
+| `making-explainer-videos` | Make a narrated explainer video (1080p60 MP4) for any project, entirely from code and on your own computer, with no accounts or uploads: a script becomes a local AI voice, the voice sets the timing, React and Motion animate each idea, Chromium and ffmpeg render it. Includes a working starter film, setup from zero on macOS, Linux and Windows, a catalog of scene patterns, and checks for an agent that can't hear or watch the result (transcription of the voice, contact sheets, still-moment detection) |
 | `validating-in-reality` | Prove a bugfix/feature against the real running system — the user's cURL is the acceptance test (request before/after, DB state, E2E), real evidence over assumptions |
 | `optimizing-discoverability` | Be found everywhere — SEO (rank + click), AEO (be the direct answer: question→40-60-word answer blocks, snippets, schema), GEO (be the source AI engines cite: citable passages, statistics + named sources, original data, AI-crawler policy) — grounded in Google's official AI guidance and the KDD 2024 GEO study |
 | `stress-testing` | Load/stress testing on explicit request only — the six test types (smoke → average → stress/spike/soak/breakpoint), open-model workload with coordinated-omission awareness, SLO thresholds on p95/p99, knee-of-the-curve and bottleneck interpretation |
@@ -130,6 +131,15 @@ echo ".claude/" >> .gitignore
 ```
 
 **3. Done.** Open the project in Claude Code — the `CLAUDE.md` baseline, skills, commands, and hooks are active. (Want the whole team to share these rules instead of keeping them local? Skip step 2 and commit `.claude/`.)
+
+### Only one skill, in every project (optional)
+
+Skills also work on their own. Copy one to your home folder and it's available everywhere:
+
+```bash
+mkdir -p ~/.claude/skills
+cp -R /path/to/claude-skills-czl/configs/agnostic/skills/making-explainer-videos ~/.claude/skills/
+```
 
 ### Keep it in sync (optional)
 

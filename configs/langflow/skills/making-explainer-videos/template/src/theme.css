@@ -1,0 +1,23 @@
+:root {
+  --bg: hsl(215 28% 7%);
+  --sunken: hsl(215 28% 5%);
+  --card: hsl(215 21% 11%);
+  --raised: hsl(215 14% 15%);
+  --border: hsl(213 13% 21%);
+  --border-strong: hsl(213 12% 30%);
+  --fg: hsl(210 18% 93%);
+  --muted: hsl(215 10% 66%);
+  --on-tone: hsl(215 28% 8%);
+  --shadow: hsl(215 40% 3% / 0.7);
+
+  --primary: hsl(214 84% 56%);
+  --success: hsl(134 52% 45%);
+  --flow: hsl(263 70% 68%);
+  --warning: hsl(40 78% 54%);
+  --danger: hsl(1 72% 60%);
+  --accent: hsl(15 63% 60%);
+
+  --font: "Inter Variable", sans-serif;
+  --mono: "JetBrains Mono", monospace;
+  --tracking: -0.036em;
+}

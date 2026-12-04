@@ -1,0 +1,180 @@
+{
+ "total": 94.301,
+ "scenes": [
+  {
+   "id": "intro",
+   "start": 0.0,
+   "dur": 13.079,
+   "beats": {
+    "a": {
+     "at": 1.6,
+     "dur": 3.998,
+     "text": "Everything in this video is code: the voice, the motion, and the screens."
+    },
+    "b": {
+     "at": 5.918,
+     "dur": 1.649,
+     "text": "Making one takes three steps."
+    },
+    "c": {
+     "at": 7.887,
+     "dur": 4.192,
+     "text": "Write what you want to say. Animate each idea. Then check it, and render."
+    }
+   }
+  },
+  {
+   "id": "ch1",
+   "start": 13.079,
+   "dur": 2.726,
+   "beats": {
+    "a": {
+     "at": 0.9,
+     "dur": 1.126,
+     "text": "Step one: write."
+    }
+   }
+  },
+  {
+   "id": "voice",
+   "start": 15.805,
+   "dur": 14.944,
+   "beats": {
+    "a": {
+     "at": 0.8,
+     "dur": 3.242,
+     "text": "The script comes first. Each sentence carries one idea."
+    },
+    "b": {
+     "at": 4.362,
+     "dur": 3.109,
+     "text": "A voice model reads it out loud, right on your computer."
+    },
+    "c": {
+     "at": 8.192,
+     "dur": 4.653,
+     "text": "It also measures every sentence, so the animation knows exactly when to move."
+    }
+   }
+  },
+  {
+   "id": "ch2",
+   "start": 30.75,
+   "dur": 3.003,
+   "beats": {
+    "a": {
+     "at": 0.9,
+     "dur": 1.403,
+     "text": "Step two: animate."
+    }
+   }
+  },
+  {
+   "id": "blocks",
+   "start": 33.753,
+   "dur": 14.599,
+   "beats": {
+    "a": {
+     "at": 0.8,
+     "dur": 2.556,
+     "text": "Every idea becomes something you can watch happen."
+    },
+    "b": {
+     "at": 3.976,
+     "dur": 3.958,
+     "text": "Blocks land on a canvas, and named cursors show who is doing the work."
+    },
+    "c": {
+     "at": 9.254,
+     "dur": 3.444,
+     "text": "When a person has to decide, the question pops up right there."
+    }
+   }
+  },
+  {
+   "id": "screens",
+   "start": 48.352,
+   "dur": 9.698,
+   "beats": {
+    "a": {
+     "at": 0.8,
+     "dur": 3.737,
+     "text": "Show the real product whenever you can. Start with the whole screen."
+    },
+    "b": {
+     "at": 5.157,
+     "dur": 2.44,
+     "text": "Then bring the detail you're talking about up close."
+    }
+   }
+  },
+  {
+   "id": "ch3",
+   "start": 58.05,
+   "dur": 3.257,
+   "beats": {
+    "a": {
+     "at": 0.9,
+     "dur": 1.657,
+     "text": "Step three: check, and render."
+    }
+   }
+  },
+  {
+   "id": "review",
+   "start": 61.307,
+   "dur": 11.361,
+   "beats": {
+    "a": {
+     "at": 0.8,
+     "dur": 3.357,
+     "text": "Before rendering, look at the whole film as one sheet of frames."
+    },
+    "b": {
+     "at": 4.477,
+     "dur": 2.094,
+     "text": "An empty moment stands out right away."
+    },
+    "c": {
+     "at": 7.692,
+     "dur": 1.37,
+     "text": "Fix it, and look again."
+    }
+   }
+  },
+  {
+   "id": "render",
+   "start": 72.668,
+   "dur": 11.758,
+   "beats": {
+    "a": {
+     "at": 0.8,
+     "dur": 4.879,
+     "text": "Then several browsers draw the film at the same time, sixty frames for every second."
+    },
+    "b": {
+     "at": 6.599,
+     "dur": 3.459,
+     "text": "The pieces and the voice become one video file, ready to share."
+    }
+   }
+  },
+  {
+   "id": "outro",
+   "start": 84.426,
+   "dur": 9.875,
+   "beats": {
+    "a": {
+     "at": 1.4,
+     "dur": 4.794,
+     "text": "A clear script. One picture for each idea. A careful look before you share it."
+    },
+    "b": {
+     "at": 7.014,
+     "dur": 1.061,
+     "text": "Now make yours."
+    }
+   }
+  }
+ ]
+}

@@ -85,6 +85,7 @@ WRAPPERS = {
     "typeset": set(),
 }
 SEPARATORS = {";", "&&", "||", "|", "|&", "&", "(", ")", ";;"}
+SEPARATOR_RUN = re.compile(r"[();&|]+")
 HTTP_METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
 LOOPBACK_NAMES = {"localhost", "host.docker.internal", "0.0.0.0", "::1"}
 LOOPBACK_V4 = re.compile(r"127(?:\.\d{1,3}){3}")
@@ -249,7 +250,7 @@ def simple_commands(command: str) -> list[list[str]]:
     commands: list[list[str]] = [[]]
     skip_target = False
     for token in lexer:
-        if token in SEPARATORS:
+        if token in SEPARATORS or SEPARATOR_RUN.fullmatch(token):
             commands.append([])
             skip_target = False
         elif skip_target:

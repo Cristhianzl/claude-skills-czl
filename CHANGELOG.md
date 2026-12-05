@@ -9,6 +9,12 @@ means: a hook starts blocking code it used to allow, a skill or rule reverses
 advice you may have built on, or a file moves so an existing install stops
 resolving it.
 
+## [3.3.1] - 2026-12-05
+
+### Fixed
+
+- `check-request-host.py` (agnostic, langflow) no longer asks for approval on `curl` calls to localhost written as `a=$(curl …);`, `$(curl …)&&`, or `(curl …)||`. The shell tokenizer joined the closing parenthesis and the next operator into one word, and the hook read it as a second URL. Requests to any other host still need approval.
+
 ## [3.3.0] - 2026-12-04
 
 A skill that makes narrated explainer videos for any project, on any computer, with no accounts and nothing uploaded.

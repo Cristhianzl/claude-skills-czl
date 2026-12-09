@@ -25,7 +25,7 @@ Run these steps carefully and report at the end. Stop and ask if anything is amb
 
 4. **Preserve local additions** (copy them aside, then restore after the sync):
    - every `learnings/*.md` that is not `README.md` (project-accumulated knowledge),
-   - `settings.local.json` if present,
+   - `settings.local.json` and `trusted-hosts` if present,
    - any `rules/*.md` or `skills/*` that exist locally but not in `$new` (project-specific).
 
 5. **Apply the update:** replace the tracked parts of `.claude/` (CLAUDE.md, skills, commands, hooks, rules, settings.json) with the contents of `$new`, then restore everything from step 4 on top.

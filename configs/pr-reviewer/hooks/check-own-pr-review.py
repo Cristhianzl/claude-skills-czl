@@ -17,10 +17,17 @@ EXPLICIT_WRITE = re.compile(r"(?:-X|--method)[\s=]*(POST|PATCH|PUT|DELETE)", re.
 EXPLICIT_READ = re.compile(r"(?:-X|--method)[\s=]*(GET|HEAD)", re.IGNORECASE)
 IMPLICIT_POST = re.compile(r"(?:^|\s)(?:-f|-F|--field|--raw-field|--input)(?:[\s=]|$)")
 HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1([^\n]*)\n.*?^[ \t]*\2[ \t]*$", re.S | re.M)
+SHELL_WORD = re.compile(r"(?:^|[\s;&|(`])(?:\S*/)?(?:bash|sh|zsh|dash|ksh|eval|source|\.)(?=[\s;&|)]|$)")
 
 
 def strip_heredocs(command: str) -> str:
-    return HEREDOC.sub(lambda m: m.group(3), command)
+    def replace(match: re.Match[str]) -> str:
+        opener = command[command.rfind("\n", 0, match.start()) + 1:match.start()] + " " + match.group(3)
+        body = match.group(0)
+        runs = SHELL_WORD.search(opener) or (not match.group(1) and ("$(" in body or "`" in body))
+        return body if runs else match.group(3)
+
+    return HEREDOC.sub(replace, command)
 
 
 def gh(args: list[str]) -> str | None:

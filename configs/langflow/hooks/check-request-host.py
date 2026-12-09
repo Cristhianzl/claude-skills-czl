@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
 import sys
 from dataclasses import dataclass, field
-from pathlib import PurePath
+from pathlib import Path, PurePath
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,7 @@ class Client:
 class ShellState:
     variables: dict[str, str | None] = field(default_factory=dict)
     proxied: bool = False
+    trusted: frozenset[str] = frozenset()
 
 
 CURL = Client(
@@ -95,10 +97,15 @@ PROXY_VARIABLE = re.compile(r"(?:all|https?|ftp)_proxy", re.IGNORECASE)
 VARIABLE = re.compile(r"\$\{(\w+)\}|\$(\w+)")
 HOST = re.compile(r"(?:[a-zA-Z][a-zA-Z0-9+.-]*://)?(?:[^@/?#]*@)?(\[[^\]]*\]|[^:/?#]*)")
 CLIENT_WORD = re.compile(r"(?:^|[\s;&|(`'\"])(?:curl|wget|https?)\s")
+HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1([^\n]*)\n.*?^[ \t]*\2[ \t]*$", re.S | re.M)
+SHELL_WORD = re.compile(r"(?:^|[\s;&|(`])(?:\S*/)?(?:bash|sh|zsh|dash|ksh|eval|source|\.)(?=[\s;&|)]|$)")
 MAX_DEPTH = 3
 # Why: /update-agnostic and /update-langflow download this kit's own public archive; only a plain GET of that archive skips the prompt.
 KIT_ARCHIVE = re.compile(r"https://github\.com/Cristhianzl/claude-skills-czl/archive(?:/[\w-]+(?:\.[\w-]+)*)+")
 KIT_DOWNLOADERS = {"curl", "wget"}
+TRUSTED_FILE = Path(".claude") / "trusted-hosts"
+HOSTNAME = re.compile(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+")
+AUTHORITY = re.compile(r"(?:[a-zA-Z][a-zA-Z0-9+.-]*://)?([^/?#]*)")
 SENDS_DATA = frozenset({
     "-d", "--data", "--data-ascii", "--data-binary", "--data-raw", "--data-urlencode", "-F", "--form", "--form-string",
     "--json", "-T", "--upload-file", "-X", "--request", "-H", "--header", "-u", "--user", "-b", "--cookie", "--url-query",
@@ -183,6 +190,22 @@ def is_kit_download(name: str, url: str, flags: set[str]) -> bool:
     return name in KIT_DOWNLOADERS and not flags & SENDS_DATA and bool(KIT_ARCHIVE.fullmatch(url))
 
 
+def load_trusted(project: Path) -> frozenset[str]:
+    try:
+        lines = (project / TRUSTED_FILE).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return frozenset()
+    hosts = (line.split("#", 1)[0].strip().lower().rstrip(".") for line in lines)
+    return frozenset(host for host in hosts if HOSTNAME.fullmatch(host))
+
+
+def is_trusted(url: str, trusted: frozenset[str]) -> bool:
+    authority = AUTHORITY.match(url)
+    if not trusted or not authority or "$" in authority.group(1) or "$(" in url or "`" in url:
+        return False
+    return host_of(url) in trusted
+
+
 def check_client(name: str, arguments: list[str], state: ShellState) -> str | None:
     client = CLIENTS[name]
     positionals, flags = parse_arguments(arguments, client)
@@ -194,6 +217,8 @@ def check_client(name: str, arguments: list[str], state: ShellState) -> str | No
     if not urls:
         return f"`{name}` has no URL in the command, so its host can't be checked"
     for url in urls:
+        if is_trusted(url, state.trusted):
+            continue
         expanded = expand(url, state.variables)
         if expanded is None:
             return f"`{name}` builds its URL from a variable set outside this command, so its host can't be checked"
@@ -276,11 +301,21 @@ def simple_commands(command: str) -> list[list[str]]:
     return [words for words in commands if words]
 
 
+def strip_heredocs(command: str) -> str:
+    def replace(match: re.Match[str]) -> str:
+        opener = command[command.rfind("\n", 0, match.start()) + 1:match.start()] + " " + match.group(3)
+        body = match.group(0)
+        runs = SHELL_WORD.search(opener) or (not match.group(1) and ("$(" in body or "`" in body))
+        return body if runs else match.group(3)
+
+    return HEREDOC.sub(replace, command)
+
+
 def check_command(command: str, state: ShellState, depth: int = 0) -> str | None:
     if depth > MAX_DEPTH:
         return "the command nests shells too deeply to check its requests"
     try:
-        commands = simple_commands(command)
+        commands = simple_commands(strip_heredocs(command))
     except ValueError:
         return "the command could not be parsed, so its request hosts can't be checked" if CLIENT_WORD.search(command) else None
     for words in commands:
@@ -292,16 +327,19 @@ def check_command(command: str, state: ShellState, depth: int = 0) -> str | None
 
 def main() -> None:
     try:
-        command = json.load(sys.stdin).get("tool_input", {}).get("command", "")
+        data = json.load(sys.stdin)
+        command = data.get("tool_input", {}).get("command", "")
     except (json.JSONDecodeError, AttributeError):
         sys.exit(0)
-    reason = check_command(command, ShellState()) if isinstance(command, str) and command else None
+    project = Path(os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or ".")
+    state = ShellState(trusted=load_trusted(project))
+    reason = check_command(command, state) if isinstance(command, str) and command else None
     if reason:
         print(json.dumps({
             "hookSpecificOutput": {
                 "hookEventName": "PreToolUse",
                 "permissionDecision": "ask",
-                "permissionDecisionReason": f"{reason}. Requests outside localhost need a person's approval (rules of engagement in reviewing-code/references/pr-pentest.md).",
+                "permissionDecisionReason": f"{reason}. Requests outside localhost need a person's approval; to stop asking for a host you trust, add its exact name to {TRUSTED_FILE.as_posix()} (rules of engagement in reviewing-code/references/pr-pentest.md).",
             }
         }))
     sys.exit(0)

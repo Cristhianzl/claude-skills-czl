@@ -9,6 +9,17 @@ means: a hook starts blocking code it used to allow, a skill or rule reverses
 advice you may have built on, or a file moves so an existing install stops
 resolving it.
 
+## [3.5.0] - 2026-12-09
+
+### Added
+
+- **`.claude/trusted-hosts`: stop the host prompt for hosts you trust.** `check-request-host.py` reads exact host names from this file (one per line, `#` comments). A `curl`/`wget`/HTTPie request to a listed host passes, including variables in its path or query (`https://api.example.com/items/$id`). These still ask: a host built from a variable or with a variable next to it, command substitution in the URL, a proxy or resolver override, an unlisted host, and wildcard or single-label lines (ignored). The prompt now names the file. Only the user edits it; `pr-pentest.md` says so, and `/update-*` keeps it.
+
+### Fixed
+
+- **`check-request-host.py` no longer reads heredoc text as commands.** Writing a file whose content mentions `curl https://…` raised an approval prompt. A heredoc body is now checked only when it runs: fed or piped to a shell (`bash <<EOF`, `cat <<EOF | sh`), or unquoted with `$(…)` or backticks.
+- **`check-own-pr-review.py` closes the heredoc gap from 3.4.0.** Ignoring every heredoc body let `bash <<'EOF'` carrying `gh api … /reviews` through. It now uses the same rule, so a write in a heredoc that a shell runs is blocked again.
+
 ## [3.4.1] - 2026-12-09
 
 ### Fixed

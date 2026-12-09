@@ -16,7 +16,7 @@ Deliver what was asked, at the scope intended — **nothing more, nothing less, 
 - **Ambiguous in a way that changes the work?** Present the readings and ask — never pick silently. Request looks mistaken? Say so in one sentence, then do it as asked; never quietly narrow, widen, or transform it.
 - **A necessary expansion** (the requested outcome cannot work without it): make the smallest version and disclose it. Anything materially bigger — a redesign, a new module, a dependency, an API/contract change — **ask first**.
 - **Ideas go to the parking lot, not the diff.** Noticed bugs, refactors, tests, or docs are listed at the end under "Out of scope — noticed, not done", never done.
-- **Before claiming done, audit the diff file by file against the request** and remove the slop you added. Enforced by `hooks/check-scope.py` at the end of every turn that changed files.
+- **Before claiming done, audit the diff file by file against the request** and remove the slop you added. Reminded by `hooks/check-scope.py` on the first edit of every turn.
 
 ## Language
 
@@ -82,4 +82,4 @@ This repo drives git through `/commit`, `/push`, `/pr` — the agent stages/comm
 - **`rules/`** — per-stack rules applied by `globs`. The baseline itself is language-agnostic; ships with only `TEMPLATE.md`. Add a `rules/<stack>.md` per language your project uses (copy the template), keeping each short and deferring to the skills for depth.
 - **`commands/`** — `/init` `/next` `/check` `/test` `/review` `/done` `/commit` `/push` `/pr` `/roadmap` `/task` `/sync` `/security` `/help`.
 - **`skills/`** — the detailed HOW; this baseline defers to them for depth.
-- **`hooks/`** — PostToolUse checks (comments, file size, banned patterns, output language, duplication), `Stop` checks (doc sync, **scope audit** — `check-scope.py`), a `SessionStart` loader for the reply modes (`caveman`, `i-have-adhd` — on by default, `/caveman-off`, `/ihaveadhd-off`), + `pre-push-smoke.sh`.
+- **`hooks/`** — PostToolUse checks (comments, file size, banned patterns, output language, duplication), silent after-edit reminders (doc sync, **scope audit** — `check-scope.py`), a `Stop` gate for the Pre-prod check, a `SessionStart` loader for the reply modes (`caveman`, `i-have-adhd` — on by default, `/caveman-off`, `/ihaveadhd-off`), + `pre-push-smoke.sh`.

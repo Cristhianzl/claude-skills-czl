@@ -96,6 +96,14 @@ VARIABLE = re.compile(r"\$\{(\w+)\}|\$(\w+)")
 HOST = re.compile(r"(?:[a-zA-Z][a-zA-Z0-9+.-]*://)?(?:[^@/?#]*@)?(\[[^\]]*\]|[^:/?#]*)")
 CLIENT_WORD = re.compile(r"(?:^|[\s;&|(`'\"])(?:curl|wget|https?)\s")
 MAX_DEPTH = 3
+# Why: /update-agnostic and /update-langflow download this kit's own public archive; only a plain GET of that archive skips the prompt.
+KIT_ARCHIVE = re.compile(r"https://github\.com/Cristhianzl/claude-skills-czl/archive(?:/[\w-]+(?:\.[\w-]+)*)+")
+KIT_DOWNLOADERS = {"curl", "wget"}
+SENDS_DATA = frozenset({
+    "-d", "--data", "--data-ascii", "--data-binary", "--data-raw", "--data-urlencode", "-F", "--form", "--form-string",
+    "--json", "-T", "--upload-file", "-X", "--request", "-H", "--header", "-u", "--user", "-b", "--cookie", "--url-query",
+    "--post-data", "--post-file", "--body-data", "--body-file", "--method", "--http-user", "--password",
+})
 
 
 def expand(text: str, variables: dict[str, str | None]) -> str | None:
@@ -171,6 +179,10 @@ def request_urls(positionals: list[str], client: Client) -> list[str]:
     return candidates[:1]
 
 
+def is_kit_download(name: str, url: str, flags: set[str]) -> bool:
+    return name in KIT_DOWNLOADERS and not flags & SENDS_DATA and bool(KIT_ARCHIVE.fullmatch(url))
+
+
 def check_client(name: str, arguments: list[str], state: ShellState) -> str | None:
     client = CLIENTS[name]
     positionals, flags = parse_arguments(arguments, client)
@@ -185,7 +197,7 @@ def check_client(name: str, arguments: list[str], state: ShellState) -> str | No
         expanded = expand(url, state.variables)
         if expanded is None:
             return f"`{name}` builds its URL from a variable set outside this command, so its host can't be checked"
-        if not is_loopback(expanded, client):
+        if not is_loopback(expanded, client) and not is_kit_download(name, expanded, flags):
             return f"`{name}` sends a request to `{host_of(expanded) or expanded}`, which is not this machine"
     return None
 

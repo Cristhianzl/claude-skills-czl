@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-import hashlib
+# Why: a Stop block is always shown to the user, so the doc reminder rides on the edit itself as PostToolUse context, which only the agent sees.
+from __future__ import annotations
+
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Optional
 
 DOC_EXTS = {".md", ".mdx", ".rst", ".adoc"}
 DOC_NAME_HINTS = ("readme", "changelog", "contributing", "architecture")
@@ -65,101 +67,92 @@ def topic_from(source: list[str]) -> tuple[set[str], set[str]]:
     return tokens, dirs
 
 
-def state_path(cwd: str) -> Optional[Path]:
-    git_dir = git(cwd, "rev-parse", "--git-dir").stdout.strip()
-    if not git_dir:
+def git_dir(root: str) -> Path | None:
+    out = git(root, "rev-parse", "--git-dir").stdout.strip()
+    if not out:
         return None
-    p = Path(git_dir)
-    if not p.is_absolute():
-        p = Path(cwd) / p
-    return p / "claude-doc-sync-state"
+    p = Path(out)
+    return p if p.is_absolute() else Path(root) / p
 
 
-def tree_fingerprint(cwd: str) -> str:
-    status = git(cwd, "status", "--porcelain").stdout
-    stat = git(cwd, "diff", "--stat", "HEAD").stdout
-    untracked = []
-    for line in status.splitlines():
-        if line.startswith("??"):
-            rel = line[3:].strip().strip('"')
-            try:
-                meta = (Path(cwd) / rel).stat()
-                untracked.append(f"{rel}:{meta.st_size}:{meta.st_mtime_ns}")
-            except Exception:
-                continue
-    payload = "\n".join([status, stat, *untracked])
-    return hashlib.sha256(payload.encode("utf-8", "replace")).hexdigest()
-
-
-def tree_changed_since_last_stop(cwd: str) -> bool:
-    fingerprint = tree_fingerprint(cwd)
-    path = state_path(cwd)
-    if path is None:
-        return True
+def first_reminder_this_turn(state_dir: Path, rel: str) -> bool:
     try:
-        if path.read_text(encoding="utf-8").strip() == fingerprint:
-            return False
-    except Exception:
-        pass
+        turn = str((state_dir / "claude-scope-baseline").stat().st_mtime_ns)
+    except OSError:
+        turn = "none"
+    state_file = state_dir / "claude-doc-sync-state"
     try:
-        path.write_text(fingerprint, encoding="utf-8")
-    except Exception:
-        pass
+        state = json.loads(state_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        state = {}
+    seen = state.get("files", []) if isinstance(state, dict) and state.get("turn") == turn else []
+    if rel in seen:
+        return False
+    try:
+        state_file.write_text(json.dumps({"turn": turn, "files": [*seen, rel]}), encoding="utf-8")
+    except OSError:
+        return False
     return True
+
+
+def related_docs(root: str, rel: str) -> list[str]:
+    touched = {p for p in changed_paths(root) if is_doc(p)}
+    tokens, source_dirs = topic_from([rel])
+    related = []
+    for doc in all_doc_files(root):
+        if doc in touched:
+            continue
+        if Path(doc).parent.as_posix() in source_dirs:
+            related.append(doc)
+            continue
+        try:
+            text = (Path(root) / doc).read_text(encoding="utf-8", errors="ignore")[:MAX_READ].lower()
+        except OSError:
+            continue
+        if any(tok in text for tok in tokens):
+            related.append(doc)
+    return related
+
+
+def repo_relative(cwd: str, file_path: str) -> tuple[str, str] | None:
+    root = git(cwd, "rev-parse", "--show-toplevel").stdout.strip()
+    if not root or not file_path:
+        return None
+    try:
+        rel = Path(file_path).resolve().relative_to(Path(root).resolve()).as_posix()
+    except (OSError, ValueError):
+        return None
+    return root, rel
 
 
 def main() -> None:
     try:
         data = json.load(sys.stdin)
-    except Exception:
+    except ValueError:
         sys.exit(0)
-    if data.get("stop_hook_active"):
+    file_path = (data.get("tool_input") or {}).get("file_path") or ""
+    if not is_source(file_path):
         sys.exit(0)
-
-    cwd = data.get("cwd") or "."
-    if git(cwd, "rev-parse", "--is-inside-work-tree").returncode != 0:
+    located = repo_relative(data.get("cwd") or ".", file_path)
+    state_dir = git_dir(located[0]) if located else None
+    if not located or state_dir is None or not first_reminder_this_turn(state_dir, located[1]):
         sys.exit(0)
-
-    if not tree_changed_since_last_stop(cwd):
-        sys.exit(0)
-
-    changed = changed_paths(cwd)
-    source = [p for p in changed if is_source(p)]
-    if not source:
-        sys.exit(0)
-    docs_touched = {p for p in changed if is_doc(p)}
-
-    repo = Path(cwd)
-    tokens, source_dirs = topic_from(source)
-    related = []
-    for rel in all_doc_files(cwd):
-        if rel in docs_touched:
-            continue
-        if Path(rel).parent.as_posix() in source_dirs:
-            related.append(rel)
-            continue
-        try:
-            text = (repo / rel).read_text(encoding="utf-8", errors="ignore")[:MAX_READ].lower()
-        except Exception:
-            continue
-        if any(tok in text for tok in tokens):
-            related.append(rel)
-
+    root, rel = located
+    related = related_docs(root, rel)
     if not related:
         sys.exit(0)
-    list_path = state_path(cwd)
-    if list_path is None:
-        sys.exit(0)
-    doc_list_file = list_path.with_name("claude-doc-sync-docs")
+    list_dir = state_dir / "claude-doc-sync"
+    list_file = list_dir / (re.sub(r"[^\w.-]", "_", rel) + ".txt")
     try:
-        doc_list_file.write_text("\n".join(related) + "\n", encoding="utf-8")
-    except Exception:
+        list_dir.mkdir(exist_ok=True)
+        list_file.write_text("\n".join(related) + "\n", encoding="utf-8")
+    except OSError:
         sys.exit(0)
-    reason = (
-        f"Doc check: {len(related)} doc(s) may mention this change, listed in {doc_list_file}. Read it silently "
-        "and update only the docs this change made wrong; don't mention the rest."
+    note = (
+        f"Docs: {len(related)} doc(s) may mention {rel}, listed in {list_file}. Before ending, read it silently and "
+        "update only the docs this change made wrong; don't mention the rest."
     )
-    print(json.dumps({"decision": "block", "reason": reason}))
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}))
     sys.exit(0)
 
 

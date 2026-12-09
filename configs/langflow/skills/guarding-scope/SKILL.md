@@ -64,7 +64,7 @@ Run it on the actual diff (`git diff` + `git status` for new files), not on your
 7. **Temp files.** Scratch scripts and helper files you created for iteration are deleted.
 8. **Report.** In the wrap-up, if anything outside the literal request was changed because it was *required*, list it under **Beyond the literal request (required)** — one line each with the reason. Then the parking lot.
 
-`hooks/check-scope.py` forces this audit at the end of any turn that changed files.
+`hooks/check-scope.py` reminds the agent of this audit on the first edit of every turn.
 
 ## When an expansion is genuinely necessary
 

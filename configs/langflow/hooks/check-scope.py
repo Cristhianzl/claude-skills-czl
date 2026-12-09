@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Why: scope creep and unverified code are invisible to the agent that caused them; checking this turn's diff at Stop (scope audit, plus the Pre-prod check when code changed) is the only check that doesn't rely on the model remembering the rule.
+# Why: scope creep and unverified code are invisible to the agent that caused them. A Stop block is always shown to the user, so the scope reminder rides on the first edit of a turn (PostToolUse context, not shown) and Stop blocks only when changed code lacks the Pre-prod check.
 import hashlib
 import json
 import subprocess
@@ -16,9 +16,14 @@ SOURCE_EXTS = {
     ".sh", ".bash", ".ps1", ".css", ".scss", ".html",
 }
 PREPROD = (
-    " Code changed: end your reply with a **Pre-prod check** section answering, from what you actually verified, "
+    "Code changed: end your reply with a **Pre-prod check** section answering, from what you actually verified, "
     "(1) is this built the most secure way? (2) the most efficient way? (3) what regressions could it introduce? "
     "(4) what tests must exist before shipping, and were they written and run?"
+)
+SCOPE_NOTE = (
+    "Scope: this turn changes files. Before ending, audit the diff against the request and revert what it doesn't "
+    f"need (guarding-scope); a diff over {WIDE_DIFF} files needs the user's approval. Don't list files in the reply; "
+    "if code changed, end with the Pre-prod check, then one commit suggestion."
 )
 
 
@@ -114,6 +119,27 @@ def snapshot(data: dict) -> None:
         save(base / "claude-scope-baseline", dirty(cwd))
 
 
+def remind(data: dict) -> None:
+    base = state_dir(data.get("cwd") or ".")
+    if base is None:
+        return
+    try:
+        turn = str((base / "claude-scope-baseline").stat().st_mtime_ns)
+    except OSError:
+        turn = "none"
+    marker = base / "claude-scope-reminded"
+    try:
+        if marker.read_text(encoding="utf-8").strip() == turn:
+            return
+    except OSError:
+        pass
+    try:
+        marker.write_text(turn, encoding="utf-8")
+    except OSError:
+        return
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": SCOPE_NOTE}}))
+
+
 def audit(data: dict) -> None:
     if data.get("stop_hook_active"):
         return
@@ -135,23 +161,18 @@ def audit(data: dict) -> None:
         last.write_text(fingerprint, encoding="utf-8")
     except Exception:
         pass
-    if not turn:
-        return
     rels = sorted(turn)
+    if not any(Path(rel).suffix.lower() in SOURCE_EXTS for rel in rels) or has_preprod_check(data.get("transcript_path", "")):
+        return
     listing = base / "claude-scope-files"
     try:
         listing.write_text("\n".join(describe(cwd, rel, turn[rel].split(":", 1)[0]) for rel in rels) + "\n", encoding="utf-8")
     except Exception:
         return
     wide = " The diff is wide: get the user's approval for it." if len(rels) > WIDE_DIFF else ""
-    code_changed = any(Path(rel).suffix.lower() in SOURCE_EXTS for rel in rels)
-    if code_changed and has_preprod_check(data.get("transcript_path", "")):
-        return
-    preprod = PREPROD if code_changed else ""
     reason = (
-        f"Scope check: {len(rels)} file(s) changed this turn, listed in {listing}. Read it silently, revert "
-        f"anything the request doesn't need (guarding-scope), and don't list files in your reply.{wide}{preprod} "
-        "End with one commit suggestion."
+        f"{PREPROD} Also read {listing} silently ({len(rels)} file(s) this turn) and revert anything the request "
+        f"doesn't need.{wide}"
     )
     print(json.dumps({"decision": "block", "reason": reason}))
 
@@ -164,8 +185,11 @@ def main() -> None:
     cwd = data.get("cwd") or "."
     if git(cwd, "rev-parse", "--is-inside-work-tree").returncode != 0:
         sys.exit(0)
-    if len(sys.argv) > 1 and sys.argv[1] == "snapshot":
+    mode = sys.argv[1] if len(sys.argv) > 1 else "audit"
+    if mode == "snapshot":
         snapshot(data)
+    elif mode == "remind":
+        remind(data)
     else:
         audit(data)
     sys.exit(0)

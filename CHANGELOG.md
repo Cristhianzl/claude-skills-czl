@@ -9,6 +9,13 @@ means: a hook starts blocking code it used to allow, a skill or rule reverses
 advice you may have built on, or a file moves so an existing install stops
 resolving it.
 
+## [3.4.1] - 2026-12-09
+
+### Fixed
+
+- **No more Stop messages for scope and doc reminders** (agnostic, langflow). Claude Code always shows a Stop hook's block reason ("Stop hook reported a problem"), however short. Measured in the real terminal UI, context added by a PostToolUse hook reaches the agent and is not shown. So the scope reminder (`check-scope.py remind`) and the doc reminder (`check-doc-sync.py`) now run after Write/Edit, once per turn and once per file per turn, as context only the agent sees. Stop blocks only when the turn changed code and the reply lacks the Pre-prod check.
+- **`/update-agnostic` and `/update-langflow` download without an approval prompt** (agnostic, langflow). `check-request-host.py` asked before the kit fetched its own archive from GitHub. A plain `curl`/`wget` GET of `https://github.com/Cristhianzl/claude-skills-czl/archive/…` now passes. A request body, method, header, credentials, proxy, query string, `..`, percent-encoding, another repo, or another host still asks. In default permission mode, Claude Code's own check still asks about `$tmp`, `mktemp`, and `tar`; `tar` isn't pre-allowed because `--checkpoint-action=exec` runs any command.
+
 ## [3.4.0] - 2026-12-09
 
 ### Added

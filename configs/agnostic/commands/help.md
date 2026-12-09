@@ -22,6 +22,24 @@ description: List the available commands
 |`/push`|Push the current branch|
 |`/pr [title]`|Create a PR on GitHub, then review it|
 
+## Reply modes (on by default)
+
+|Command|What it does|
+|-------|---------|
+|`/caveman-off` · `/caveman-on`|Terse replies: answer first, no ceremony, every technical fact kept|
+|`/ihaveadhd-off` · `/ihaveadhd-on`|Next action first, numbered steps, short lists, restated state|
+
+## Companion tools
+
+|Command|What it does|
+|-------|---------|
+|`/install-explainer`|Install visual-explainer (visual HTML explanations)|
+|`/explainer <what>`|Explain something as a visual page|
+|`/install-archify`|Install Archify (clickable diagrams)|
+|`/archify <what>`|Diagram a system, flow, or schema|
+|`/install-understand`|Install Understand-Anything (codebase knowledge graph)|
+|`/understand [path]`|Build the graph, or explain one part of the code|
+
 ## Roadmap
 
 |Command|What it does|

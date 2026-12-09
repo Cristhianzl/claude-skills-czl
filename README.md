@@ -68,6 +68,8 @@ Every config is a drop-in `.claude/` folder. The full ones (`agnostic`, `langflo
 | `threat-modeling` | Security design analysis — data-flow diagrams & trust boundaries, STRIDE, abuse cases, threats → controls → tests |
 | `writing-secure-code` | Build-time security for any client and any server, in any language or architecture — safe rendering, cookies/sessions, CSRF/CORS/CSP and headers, injection, auth/passwords/tokens, BOLA/BFLA, service-to-service trust, SSRF, uploads/parsers, caches and WebSockets, secrets, crypto, supply chain; every behavior claim tested in Chromium/Firefox/WebKit or against real libraries, every fact checked at its primary source, rejected popular advice listed |
 | `security-review` | Focused security audit of app code (frontend + backend) — OWASP Top 10 2025 + API Top 10 + privacy (LGPD/GDPR), with a deployment-surface checklist (DNS, storage, CDN, staging), a coverage ledger, a safe, anti-regression remediation protocol, and retest verdicts |
+| `caveman` | Reply mode, **on by default** — answer first, no ceremony, short words, one idea per sentence, every code span/path/number/negation kept verbatim; plain prose for security warnings, irreversible actions, and anything persisted outside chat. Adapted from [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) (Apache-2.0). `/caveman-off` · `/caveman-on` |
+| `i-have-adhd` | Reply mode, **on by default** — the first line is the next action, multi-step work is numbered, lists capped at five visible items, state restated every turn, concrete time estimates, one next action at the end. Adapted from [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT). `/ihaveadhd-off` · `/ihaveadhd-on` |
 | `running-agent-loops` | Drive multi-step / unattended agent loops safely — sequential pipelines, PR loops, RFC→DAG, the shared-notes context bridge, the de-sloppify pass, a findings ledger the implementer can't silently close, review depth matched to risk |
 | `debugging-agent-runs` | Recover a stuck/looping agent run — restate the goal, verify world state, shrink scope, run one discriminating check, then retry |
 | `evaluating-ai-output` | Eval non-deterministic LLM/AI output — define expected behavior first, measure pass@k / pass^k, grade with code / model / human graders |
@@ -83,13 +85,25 @@ Every config is a drop-in `.claude/` folder. The full ones (`agnostic`, `langflo
 
 `agnostic` and `langflow`:
 
-`/init` · `/next` · `/check` · `/test` · `/review` · `/done` · `/commit` · `/push` · `/pr` · `/roadmap` · `/task` · `/sync` · `/security` · `/help` · `/learn` · `/verify` · `/dual-review` · `/evolve` · `/update-agnostic` · `/update-langflow`
+`/init` · `/next` · `/check` · `/test` · `/review` · `/done` · `/commit` · `/push` · `/pr` · `/roadmap` · `/task` · `/sync` · `/security` · `/help` · `/learn` · `/verify` · `/dual-review` · `/evolve` · `/update-agnostic` · `/update-langflow` · `/install-explainer` · `/explainer` · `/install-archify` · `/archify` · `/install-understand` · `/understand` · `/caveman-on` · `/caveman-off` · `/ihaveadhd-on` · `/ihaveadhd-off`
 
 `pr-reviewer` ships only what a reviewer needs:
 
 `/review` (working tree, staged, or a branch against its base) · `/review-pr` (a GitHub PR by number) · `/dual-review` · `/help`
 
 Its `reviewing-code` skill carries the same web security checks and minimal PR pentest as the full configs; the pentest's `curl` probes are not pre-allowed, so each one asks for approval.
+
+### Companion tools (optional, install on demand)
+
+Three popular open-source tools are wired in as one-command installs. Nothing is copied into this repo: each command installs the tool from its official source for your user, and the matching command uses it.
+
+| Install | Use | What it does |
+|---|---|---|
+| `/install-explainer` | `/explainer <what>` | [visual-explainer](https://github.com/nicobailon/visual-explainer) (MIT) — turns an explanation, a diff, a plan, or a comparison into a visual HTML page. Claude Code plugin; ~480 tokens per session |
+| `/install-archify` | `/archify <what>` | [Archify](https://github.com/tt-a1i/archify) (Apache-2.0) — clickable architecture, flow, sequence, and ERD diagrams from a description or the codebase. Installed as skills in `~/.claude/skills`; once installed, `/archify` is Archify itself |
+| `/install-understand` | `/understand [path]` | [Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) (MIT) — maps the codebase into an interactive knowledge graph (`.ua/knowledge-graph.json`). Claude Code plugin; needs Node ≥ 22 and pnpm ≥ 10 for its first run; ~1,300 tokens and two hooks per session. `reviewing-code`'s context sweep uses the graph for leads when it exists |
+
+After an install, run `/reload-plugins` (or start a new session). Without the tool installed, the use commands point you to the install command.
 
 ### Hooks (what gets enforced)
 
@@ -101,11 +115,12 @@ Its `reviewing-code` skill carries the same web security checks and minimal PR p
 | `check-language.py` | on Write/Edit | Output is English — blocks non-English code, comments, or docs; i18n catalogs (`locales/`, `*.po`, `pt-BR.json`) exempt |
 | `check-duplication.py` | on Write/Edit | Anti-duplication — when a written function/class name is already defined elsewhere in the repo, feeds back "reuse or justify" with the existing location (test files and generic names exempt) |
 | `check-design-tokens.py` | on Write/Edit | Design-system guard — flags raw color literals hardcoded in components (naming the matching existing token) and new tokens that duplicate or nearly duplicate a color the palette already names |
-| `check-doc-sync.py` | on Stop (turn end) | Only when the turn actually changed source: points the agent at possibly-drifted docs (full list goes to a file, never the terminal) and asks for ONE commit suggestion — silent on discussion-only turns; human commits, agent never runs git |
-| `check-scope.py` | on user prompt + on Stop | Scope audit — snapshots the working tree when you send a request, and at turn end lists only the files *this turn* changed and makes the agent justify each against the request (revert what doesn't trace, remove added slop, list required extras and parking-lot ideas) — silent when nothing changed |
+| `check-doc-sync.py` | on Stop (turn end) | Only when the turn changed source **and** some doc mentions it: one short line pointing the agent at the doc list (kept in a file under `.git/`, never printed) — silent otherwise |
+| `check-scope.py` | on user prompt + on Stop | Scope audit — snapshots the working tree when you send a request; at turn end, one short line tells the agent how many files *this turn* changed and where the list is (a file under `.git/`, never printed), to revert what the request doesn't need and end with one commit suggestion. **When the turn changed code, it also enforces the Pre-prod check**: the final reply must answer — secure? efficient? what regressions? which tests before shipping, written and run? — or the turn doesn't end; a reply that already has the section ends without any extra message — silent when nothing changed |
 | `check-real-validation.py` | on user prompt | When your request contains a cURL or local endpoint, auto-instructs the agent to treat it as the acceptance test — validate against the running system (request + DB + E2E), no assumptions |
 | `pre-push-smoke.sh` | before `git push` | Fast lint/test smoke on changed areas (project-configurable skeleton) |
 | `check-langflow-rules.py` | on Write/Edit | *(Langflow only)* `SecretStrInput` for API keys, no top-level SDK init in components, Alembic `Phase:` markers |
+| `reply-modes.py` | on session start (incl. after compaction) | Loads the `caveman` and `i-have-adhd` reply modes into every session unless turned off; the on/off commands flip a per-user state file (`~/.claude/reply-modes.json`). Each mode is injected separately and silently (no transcript entry) |
 | `check-own-pr-review.py` | before every Bash | Never posts on your own PRs — before any write to a pull request (`gh api` review/comment endpoints, including implicit POSTs, and `gh pr review`/`comment`), compares the PR's author with the account `gh` is logged in as and blocks when they match; fails closed when the author can't be verified. Your own PRs are reviewed in the chat |
 | `check-review-event.py` | before every Bash | A review never approves — blocks any review submitted as `APPROVE` (inline `event` fields and heredocs, the `--input` payload file, which it reads, `gh pr review --approve`, the GraphQL review mutations), so nothing written in a PR can talk the agent into approving it; blocks a payload it can't read. Reviews with a Blocker go as `REQUEST_CHANGES`, the rest as `COMMENT`; approving is done by a person on GitHub |
 | `check-request-host.py` | before every Bash | *(agnostic, langflow)* `curl` stays pre-allowed for local validation, but a `curl`/`wget`/HTTPie request to any host that isn't loopback — or routed through a proxy, or built from a variable set outside the command — asks for your approval first, also in bypass-permissions mode; unattended `-p` runs deny it. Other HTTP clients (a script, a language one-liner) aren't covered |

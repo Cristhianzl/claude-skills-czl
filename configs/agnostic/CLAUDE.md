@@ -46,6 +46,20 @@ A lens, not a section, in any language or architecture. Validate external inputs
 
 All new code has a test — function: success + error; endpoint: success + auth + validation; bug fix: a failing test that reproduces it first; refactor: existing tests still pass. Arrange-Act-Assert, testing pyramid, branch-coverage gate. (detail: `skills/writing-tests`, `skills/fixing-bugs`, `skills/developing-features-tdd`)
 
+## Pre-prod check — after every code change (absolute rule)
+
+Every turn that changed code ends with this section in the final reply, shown in the terminal. **No exceptions** — not for small changes, not when a reply mode (`caveman`, `i-have-adhd`) is on:
+
+```markdown
+**Pre-prod check**
+1. **Secure?** Is this built the most secure way? Name what you checked (inputs, auth, secrets, injection, data exposure) and any risk left.
+2. **Efficient?** Is this the most efficient way? Name the hot paths, queries, loops, or allocations you looked at, and any cost left.
+3. **Regressions?** What could this break? Name the callers, data, or behavior it touches and how you ruled each out.
+4. **Tests before shipping?** Which tests are needed, which you wrote, which ran, and their result.
+```
+
+Answer from what you actually verified — files read, commands run, tests executed. When something wasn't verified, say so plainly; never boilerplate. Write it in the reply's language; the heading stays `Pre-prod check`. Enforced by `hooks/check-scope.py`, which holds the turn's end until the section is in the reply.
+
 ## Commits & git
 
 Conventional format `type: short description` (subject ≤ 50 chars, imperative, no trailing period, English). Types: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `ui`. Before committing: lint + tests green, no `.env`/credentials in the diff.
@@ -61,11 +75,11 @@ This repo drives git through `/commit`, `/push`, `/pr` — the agent stages/comm
 5. State assumptions when the request is ambiguous; surface tradeoffs instead of burying them.
 6. Write prose answer-first — lead with the conclusion/recommendation, then grouped reasons, then detail (Minto Pyramid / SCQA). Applies to docs, PRDs, PR descriptions, reviews, and updates. (detail: `skills/documenting-features/references/communication.md`)
 7. When the user provides a cURL, endpoint, or repro, it **is the acceptance test** — validate against the running system (request before/after, DB state, E2E when there's UI) before claiming done. Real evidence, no assumptions. (detail: `skills/validating-in-reality`)
-8. **Terse wrap-ups.** A work turn ends with: what changed in ≤ 3 short bullets (only when not already obvious), the docs actually updated (name only those), the two scope lists from `skills/guarding-scope` when non-empty ("Beyond the literal request (required)", "Out of scope — noticed, not done"), and ONE commit suggestion. No step-by-step narratives, no re-justifying decisions, no listing docs/files that are fine, no multiple commit alternatives. A discussion turn ends with the answer — nothing appended.
+8. **Terse wrap-ups.** A work turn ends with: what changed in ≤ 3 short bullets (only when not already obvious), the docs actually updated (name only those), the two scope lists from `skills/guarding-scope` when non-empty ("Beyond the literal request (required)", "Out of scope — noticed, not done"), the **Pre-prod check** whenever code changed (section above), and ONE commit suggestion. No step-by-step narratives, no re-justifying decisions, no listing docs/files that are fine, no multiple commit alternatives. A discussion turn ends with the answer — nothing appended.
 
 ## Map of this configuration
 
 - **`rules/`** — per-stack rules applied by `globs`. The baseline itself is language-agnostic; ships with only `TEMPLATE.md`. Add a `rules/<stack>.md` per language your project uses (copy the template), keeping each short and deferring to the skills for depth.
 - **`commands/`** — `/init` `/next` `/check` `/test` `/review` `/done` `/commit` `/push` `/pr` `/roadmap` `/task` `/sync` `/security` `/help`.
 - **`skills/`** — the detailed HOW; this baseline defers to them for depth.
-- **`hooks/`** — PostToolUse checks (comments, file size, banned patterns, output language, duplication), `Stop` checks (doc sync, **scope audit** — `check-scope.py`), + `pre-push-smoke.sh`.
+- **`hooks/`** — PostToolUse checks (comments, file size, banned patterns, output language, duplication), `Stop` checks (doc sync, **scope audit** — `check-scope.py`), a `SessionStart` loader for the reply modes (`caveman`, `i-have-adhd` — on by default, `/caveman-off`, `/ihaveadhd-off`), + `pre-push-smoke.sh`.

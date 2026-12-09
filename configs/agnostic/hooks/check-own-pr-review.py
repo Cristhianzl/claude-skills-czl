@@ -16,6 +16,11 @@ REPO_FLAG = re.compile(r"(?:-R|--repo)[\s=]+([^/\s]+/[^/\s]+)")
 EXPLICIT_WRITE = re.compile(r"(?:-X|--method)[\s=]*(POST|PATCH|PUT|DELETE)", re.IGNORECASE)
 EXPLICIT_READ = re.compile(r"(?:-X|--method)[\s=]*(GET|HEAD)", re.IGNORECASE)
 IMPLICIT_POST = re.compile(r"(?:^|\s)(?:-f|-F|--field|--raw-field|--input)(?:[\s=]|$)")
+HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1([^\n]*)\n.*?^[ \t]*\2[ \t]*$", re.S | re.M)
+
+
+def strip_heredocs(command: str) -> str:
+    return HEREDOC.sub(lambda m: m.group(3), command)
 
 
 def gh(args: list[str]) -> str | None:
@@ -99,7 +104,7 @@ def main() -> None:
     except (json.JSONDecodeError, AttributeError):
         sys.exit(0)
     viewer: list[str | None] = []
-    for segment in SEGMENT_SPLIT.split(command.replace("\n", " ")):
+    for segment in SEGMENT_SPLIT.split(strip_heredocs(command).replace("\n", " ")):
         check_segment(segment, viewer)
     sys.exit(0)
 

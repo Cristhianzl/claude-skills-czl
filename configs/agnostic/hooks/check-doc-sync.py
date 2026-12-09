@@ -17,14 +17,6 @@ SOURCE_EXTS = {
 DOC_PATHSPECS = ("*.md", "*.mdx", "*.rst", "*.adoc", "*README*", "*CHANGELOG*")
 MAX_READ = 256 * 1024
 MAX_DOCS = 4000
-COMMIT_LINE = (
-    "End with ONE commit suggestion for this turn's changes — a single `type: subject` line "
-    "(<= 50 chars, English), no alternatives, no character counting. You never run git."
-)
-DOC_LINE = (
-    "Update only the docs this change made inaccurate and name just those; "
-    "say nothing about docs that are still correct."
-)
 
 
 def is_doc(rel: str) -> bool:
@@ -153,33 +145,21 @@ def main() -> None:
         if any(tok in text for tok in tokens):
             related.append(rel)
 
-    if related:
-        list_path = state_path(cwd)
-        doc_list_file = None
-        if list_path is not None:
-            doc_list_file = list_path.with_name("claude-doc-sync-docs")
-            try:
-                doc_list_file.write_text("\n".join(related) + "\n", encoding="utf-8")
-            except Exception:
-                doc_list_file = None
-        if doc_list_file is not None:
-            lines = [
-                f"Doc-sync: {len(related)} doc(s) may reference this turn's change — read the list in "
-                f"{doc_list_file} (do not print it). {DOC_LINE}",
-                COMMIT_LINE,
-            ]
-        else:
-            lines = [
-                f"Doc-sync: check docs related to this turn's changed files. {DOC_LINE}",
-                COMMIT_LINE,
-            ]
-    else:
-        lines = [COMMIT_LINE]
-    print(json.dumps({
-        "decision": "block",
-        "reason": "\n".join(lines),
-        "suppressOutput": True,
-    }))
+    if not related:
+        sys.exit(0)
+    list_path = state_path(cwd)
+    if list_path is None:
+        sys.exit(0)
+    doc_list_file = list_path.with_name("claude-doc-sync-docs")
+    try:
+        doc_list_file.write_text("\n".join(related) + "\n", encoding="utf-8")
+    except Exception:
+        sys.exit(0)
+    reason = (
+        f"Doc check: {len(related)} doc(s) may mention this change, listed in {doc_list_file}. Read it silently "
+        "and update only the docs this change made wrong; don't mention the rest."
+    )
+    print(json.dumps({"decision": "block", "reason": reason}))
     sys.exit(0)
 
 

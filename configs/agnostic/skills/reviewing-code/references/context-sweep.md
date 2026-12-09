@@ -27,6 +27,9 @@ If any step can't be done in the time available, say exactly which one and why i
 
 ## The five sweeps
 
+If the project has an Understand-Anything knowledge graph (`.ua/knowledge-graph.json`, from `/understand`), use it to find leads faster for sweeps 1–3: grep its `edges` for the changed symbol's `calls`, `imports`, and `depends_on` in both directions. Check it's current first (its `project.gitCommitHash` against `HEAD`, plus uncommitted changes), and confirm every lead in the code — the graph points, the code decides.
+
+
 Each sweep starts from what the diff changes and follows it to code the diff doesn't show. Record what you followed in the review's summary ("I traced the two callers of `reserve_stock` and the other writers of `products`…") — a reader should see that the sweep happened.
 
 ### 1. Callers and transaction owners

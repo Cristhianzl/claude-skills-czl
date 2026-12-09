@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Why: scope creep is invisible to the agent that caused it; forcing a file-by-file audit of this turn's diff against the request at Stop is the only check that doesn't rely on the model remembering the rule.
+# Why: scope creep and unverified code are invisible to the agent that caused them; checking this turn's diff at Stop (scope audit, plus the Pre-prod check when code changed) is the only check that doesn't rely on the model remembering the rule.
 import hashlib
 import json
 import subprocess
@@ -7,14 +7,18 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-MAX_LISTED = 30
-AUDIT = (
-    "Scope audit (skills/guarding-scope) — before finishing, for EACH file above name the part of "
-    "the user's request that requires it. Revert any file or hunk with no answer: reformatting, "
-    "renames, drive-by refactors, unrequested tests/docs/helpers/deps/config, edits to existing "
-    "assertions. Remove slop you added (WHAT-comments, try/catch on trusted paths, casts, debug "
-    "logs, temp files). In the wrap-up, list required extras under 'Beyond the literal request "
-    "(required)' and ideas under 'Out of scope — noticed, not done'. Do not print this checklist."
+WIDE_DIFF = 30
+TAIL_BYTES = 4 * 1024 * 1024
+CHECK_MARKER = "Pre-prod check"
+SOURCE_EXTS = {
+    ".py", ".pyi", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".go", ".rs", ".java", ".kt", ".cs", ".rb",
+    ".swift", ".php", ".scala", ".c", ".cc", ".cpp", ".h", ".hpp", ".m", ".mm", ".vue", ".svelte", ".sql",
+    ".sh", ".bash", ".ps1", ".css", ".scss", ".html",
+}
+PREPROD = (
+    " Code changed: end your reply with a **Pre-prod check** section answering, from what you actually verified, "
+    "(1) is this built the most secure way? (2) the most efficient way? (3) what regressions could it introduce? "
+    "(4) what tests must exist before shipping, and were they written and run?"
 )
 
 
@@ -60,6 +64,39 @@ def save(path: Path, data: dict[str, str]) -> None:
         pass
 
 
+def is_prompt(content: object) -> bool:
+    if isinstance(content, str):
+        return True
+    if isinstance(content, list):
+        return any(isinstance(b, dict) and b.get("type") == "text" for b in content)
+    return False
+
+
+def has_preprod_check(transcript: str) -> bool:
+    try:
+        with open(transcript, "rb") as handle:
+            handle.seek(0, 2)
+            size = handle.tell()
+            handle.seek(max(0, size - TAIL_BYTES))
+            lines = handle.read().decode("utf-8", "replace").splitlines()
+    except (OSError, TypeError):
+        return False
+    for line in reversed(lines):
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if entry.get("isSidechain"):
+            continue
+        content = (entry.get("message") or {}).get("content")
+        if entry.get("type") == "user" and is_prompt(content):
+            return False
+        if entry.get("type") == "assistant" and isinstance(content, list):
+            if any(isinstance(b, dict) and b.get("type") == "text" and CHECK_MARKER in b.get("text", "") for b in content):
+                return True
+    return False
+
+
 def describe(cwd: str, rel: str, code: str) -> str:
     if "?" in code or "A" in code:
         return f"  new      {rel}"
@@ -101,12 +138,22 @@ def audit(data: dict) -> None:
     if not turn:
         return
     rels = sorted(turn)
-    lines = [f"This turn changed {len(rels)} file(s):"]
-    lines += [describe(cwd, rel, turn[rel].split(":", 1)[0]) for rel in rels[:MAX_LISTED]]
-    if len(rels) > MAX_LISTED:
-        lines.append(f"  ... and {len(rels) - MAX_LISTED} more — a diff this wide needs explicit user approval.")
-    lines.append(AUDIT)
-    print(json.dumps({"decision": "block", "reason": "\n".join(lines), "suppressOutput": True}))
+    listing = base / "claude-scope-files"
+    try:
+        listing.write_text("\n".join(describe(cwd, rel, turn[rel].split(":", 1)[0]) for rel in rels) + "\n", encoding="utf-8")
+    except Exception:
+        return
+    wide = " The diff is wide: get the user's approval for it." if len(rels) > WIDE_DIFF else ""
+    code_changed = any(Path(rel).suffix.lower() in SOURCE_EXTS for rel in rels)
+    if code_changed and has_preprod_check(data.get("transcript_path", "")):
+        return
+    preprod = PREPROD if code_changed else ""
+    reason = (
+        f"Scope check: {len(rels)} file(s) changed this turn, listed in {listing}. Read it silently, revert "
+        f"anything the request doesn't need (guarding-scope), and don't list files in your reply.{wide}{preprod} "
+        "End with one commit suggestion."
+    )
+    print(json.dumps({"decision": "block", "reason": reason}))
 
 
 def main() -> None:

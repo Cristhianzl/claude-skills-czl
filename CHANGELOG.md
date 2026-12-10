@@ -9,6 +9,12 @@ means: a hook starts blocking code it used to allow, a skill or rule reverses
 advice you may have built on, or a file moves so an existing install stops
 resolving it.
 
+## [3.6.0] - 2026-12-10
+
+### Removed
+
+- **`check-request-host.py`: no more approval prompt for requests to other hosts** (agnostic, langflow). The hook asked before every `curl`/`wget`/HTTPie request that left the machine, also in bypass mode, and `.claude/trusted-hosts` didn't cover a URL held in a variable (`URL=https://…; curl "$URL"`). `curl` stays pre-allowed, so a request to any host now runs without asking. Nothing checks the host anymore: the minimal PR pentest keeps its probes on loopback or the PR's ephemeral environment by its written rules alone. `.claude/trusted-hosts` is no longer read; delete it if you made one.
+
 ## [3.5.0] - 2026-12-09
 
 ### Added
